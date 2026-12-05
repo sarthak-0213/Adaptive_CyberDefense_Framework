@@ -7,6 +7,12 @@ export interface LoginRequest {
   password: string;
 }
 
+export interface RegisterRequest {
+  email: string;
+  password: string;
+  role?: "user" | "analyst" | "admin";
+}
+
 export interface TokenResponse {
   access_token: string;
   refresh_token: string;
@@ -32,6 +38,11 @@ export const resolveDynamicRoute = async (targetHandler: string): Promise<string
 
 export const login = async (data: LoginRequest): Promise<TokenResponse> => {
   const response = await api.post("/api/v1/auth/login", data);
+  return response.data;
+};
+
+export const register = async (data: RegisterRequest): Promise<User> => {
+  const response = await api.post("/api/v1/auth/register", data);
   return response.data;
 };
 
