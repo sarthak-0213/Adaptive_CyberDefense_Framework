@@ -176,10 +176,17 @@ def test_repeated_requests_no_unnecessary_blocks(client, db_session):
 
 
 def _get_admin_token(client):
-    client.post(
-        "/api/v1/auth/register",
-        json={"email": "admin@defense.com", "password": "adminpass", "role": "admin"}
-    )
+    from app.core.database import SessionLocal
+    from app.core.security import hash_password
+    from app.models.user import User
+
+    db = SessionLocal()
+    try:
+        if not db.query(User).filter(User.email == "admin@defense.com").first():
+            db.add(User(email="admin@defense.com", hashed_password=hash_password("adminpass"), role="admin"))
+            db.commit()
+    finally:
+        db.close()
     resp = client.post(
         "/api/v1/auth/login",
         json={"email": "admin@defense.com", "password": "adminpass"}
@@ -236,10 +243,10 @@ def test_manual_unblock_ip_success(client):
 
 
 def test_manual_block_requires_admin(client):
-    # Register analyst
+    # Register normal user via public registration
     client.post(
         "/api/v1/auth/register",
-        json={"email": "analyst2@defense.com", "password": "analystpass", "role": "analyst"}
+        json={"email": "analyst2@defense.com", "password": "analystpass"}
     )
     login_resp = client.post(
         "/api/v1/auth/login",

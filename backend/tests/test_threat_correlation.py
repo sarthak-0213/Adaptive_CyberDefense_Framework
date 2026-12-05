@@ -134,10 +134,16 @@ def test_security_analytics_api(client, db_session):
     svc = fresh_svc()
     ip = "10.1.0.10"
 
-    # Create a user and get auth token
-    client.post("/api/v1/auth/register", json={
-        "email": "sec@test.com", "password": "secpassword", "role": "admin"
-    })
+    # Create admin user and get auth token
+    from app.core.security import hash_password
+    from app.models.user import User
+    admin_user = User(
+        email="sec@test.com",
+        hashed_password=hash_password("secpassword"),
+        role="admin",
+    )
+    db_session.add(admin_user)
+    db_session.commit()
     login_resp = client.post("/api/v1/auth/login", json={
         "email": "sec@test.com", "password": "secpassword"
     })

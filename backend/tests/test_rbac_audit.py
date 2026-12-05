@@ -4,14 +4,18 @@ from sqlalchemy.orm import Session
 from app.models.audit_log import AuditLog
 
 def _get_token_for_role(client, role: str):
+    from app.core.database import SessionLocal
+    from app.core.security import hash_password
+    from app.models.user import User
+
     email = f"{role}@defense.com"
+    db = SessionLocal()
     try:
-        client.post(
-            "/api/v1/auth/register",
-            json={"email": email, "password": "password123", "role": role}
-        )
-    except:
-        pass
+        if not db.query(User).filter(User.email == email).first():
+            db.add(User(email=email, hashed_password=hash_password("password123"), role=role))
+            db.commit()
+    finally:
+        db.close()
     resp = client.post(
         "/api/v1/auth/login",
         json={"email": email, "password": "password123"}

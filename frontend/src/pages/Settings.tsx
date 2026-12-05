@@ -12,10 +12,12 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuthStore } from "../store/authStore";
+import { getApiErrorMessage } from "../api/client";
 import {
   getSettings,
   updateSettings,
   type SystemSettingsResponse,
+  type SystemSettingsUpdate,
 } from "../api/settings";
 
 export default function Settings() {
@@ -66,7 +68,7 @@ export default function Settings() {
 
       setTheme(data.appearance.theme);
       setAutoRefresh(data.appearance.autoRefresh);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Settings fetch error:", err);
       toast.error("Failed to load system settings.");
     } finally {
@@ -82,7 +84,7 @@ export default function Settings() {
     e.preventDefault();
     try {
       setSaving(true);
-      const payload: any = {
+      const payload: SystemSettingsUpdate = {
         notifications: {
           emailAlerts,
           pushAlerts,
@@ -114,10 +116,9 @@ export default function Settings() {
       const updated = await updateSettings(payload);
       setSettingsData(updated);
       toast.success("System settings updated & saved successfully.");
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Save settings error:", err);
-      const msg = err.response?.data?.detail || "Failed to save settings.";
-      toast.error(msg);
+      toast.error(getApiErrorMessage(err, "Failed to save settings."));
     } finally {
       setSaving(false);
     }

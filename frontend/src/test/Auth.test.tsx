@@ -99,12 +99,23 @@ describe("Login and Registration Authentication UI", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(/Passwords do not match/i);
   });
 
+  it("does not expose a role selector on the registration page", () => {
+    render(
+      <MemoryRouter>
+        <Register />
+      </MemoryRouter>
+    );
+
+    expect(screen.queryByLabelText(/Role/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  });
+
   it("registers a new user via API when form is valid", async () => {
     const user = userEvent.setup();
     vi.mocked(authApi.register).mockResolvedValue({
       id: 2,
-      email: "new_analyst@defense.com",
-      role: "analyst",
+      email: "new_user@defense.com",
+      role: "user",
       is_active: true,
     });
 
@@ -114,19 +125,20 @@ describe("Login and Registration Authentication UI", () => {
       </MemoryRouter>
     );
 
-    await user.type(screen.getByLabelText(/Email Address/i), "new_analyst@defense.com");
+    await user.type(screen.getByLabelText(/Email Address/i), "new_user@defense.com");
     await user.type(screen.getByLabelText(/^Password$/i), "StrongPass123!");
     await user.type(screen.getByLabelText(/^Confirm Password$/i), "StrongPass123!");
     await user.click(screen.getByRole("button", { name: /Create Account/i }));
 
     await waitFor(() => {
       expect(authApi.register).toHaveBeenCalledWith({
-        email: "new_analyst@defense.com",
+        email: "new_user@defense.com",
         password: "StrongPass123!",
-        role: "analyst",
       });
     });
 
+    const submittedPayload = vi.mocked(authApi.register).mock.calls[0][0];
+    expect(submittedPayload).not.toHaveProperty("role");
     expect(screen.getByRole("status")).toHaveTextContent(/Account created successfully/i);
   });
 });

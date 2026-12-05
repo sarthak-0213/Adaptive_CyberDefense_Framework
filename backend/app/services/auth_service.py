@@ -30,7 +30,7 @@ class AuthService:
         new_user = User(
             email=user_data.email,
             hashed_password=hashed,
-            role=user_data.role or "user"
+            role="user"
         )
         db.add(new_user)
         db.commit()

@@ -46,7 +46,7 @@ export default function Reports() {
       setReports(reportsData);
       setSummary(summaryData);
       setAuditLogs(logsData);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Reports fetch error:", err);
       toast.error("Failed to load reports telemetry from backend.");
     } finally {
@@ -68,7 +68,7 @@ export default function Reports() {
       // Refresh audit logs
       const updatedLogs = await getAuditLogs();
       setAuditLogs(updatedLogs);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Generate report error:", err);
       toast.error("Failed to generate report.");
     } finally {
@@ -103,7 +103,7 @@ export default function Reports() {
       toast.success(`Exported ${reportId} report as ${format}`);
       const updatedLogs = await getAuditLogs();
       setAuditLogs(updatedLogs);
-    } catch (err) {
+    } catch {
       toast.error(`Failed to export ${reportId} report.`);
     }
   };

@@ -195,10 +195,16 @@ def test_independent_ip_scoring(client, db_session):
 
 def test_metrics_endpoint_correctness(client, db_session):
     engine = fresh_engine()
-    # Register a user + login to get a token
-    client.post("/api/v1/auth/register", json={
-        "email": "admin@test.com", "password": "testpassword", "role": "admin"
-    })
+    # Create admin user + login to get a token
+    from app.core.security import hash_password
+    from app.models.user import User
+    admin_user = User(
+        email="admin@test.com",
+        hashed_password=hash_password("testpassword"),
+        role="admin",
+    )
+    db_session.add(admin_user)
+    db_session.commit()
     login_resp = client.post("/api/v1/auth/login", json={
         "email": "admin@test.com", "password": "testpassword"
     })

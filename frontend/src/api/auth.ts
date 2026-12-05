@@ -10,7 +10,6 @@ export interface LoginRequest {
 export interface RegisterRequest {
   email: string;
   password: string;
-  role?: "user" | "analyst" | "admin";
 }
 
 export interface TokenResponse {

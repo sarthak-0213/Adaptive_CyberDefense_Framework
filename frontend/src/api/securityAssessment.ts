@@ -18,10 +18,18 @@ export interface NetworkServiceObservation {
 export interface NetworkReconResult {
   target: string;
   reachable: boolean;
-  host_info: Record<string, any>;
-  interfaces: Array<Record<string, any>>;
-  dns: Record<string, any>;
-  dhcp: Record<string, any>;
+  host_info: Record<string, unknown>;
+  interfaces: Array<Record<string, unknown>>;
+  dns: {
+    canonical_name?: string;
+    resolved_ips?: string[];
+    [key: string]: unknown;
+  };
+  dhcp: {
+    status?: string;
+    primary_interface?: string;
+    [key: string]: unknown;
+  };
   services: NetworkServiceObservation[];
   timestamp: string;
   status: string;

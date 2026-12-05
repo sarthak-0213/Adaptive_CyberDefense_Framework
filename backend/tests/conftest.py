@@ -31,9 +31,13 @@ def _clear_in_memory_state():
     from app.services.threat_mitigation import threat_mitigation_service
     threat_mitigation_service._blocked_cache.clear()
 
-    # Clear honeypot telemetry log (used for window counting)
+    # Clear honeypot telemetry log and MTD route state
     from app.services.mtd_service import mtd_service
     mtd_service.honeypot_logs.clear()
+    mtd_service.active_routes.clear()
+    mtd_service.reverse_active_routes.clear()
+    mtd_service.history.clear()
+    mtd_service.last_rotation = None
 
 
 @pytest.fixture(scope="function", autouse=True)

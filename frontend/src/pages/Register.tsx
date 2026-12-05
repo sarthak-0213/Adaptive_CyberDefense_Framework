@@ -11,7 +11,6 @@ export default function Register() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [role, setRole] = useState<"user" | "analyst" | "admin">("analyst");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -49,7 +48,6 @@ export default function Register() {
       await registerApi({
         email: trimmedEmail,
         password,
-        role,
       });
       setSuccess("Account created successfully. Redirecting to sign in...");
       toast.success("Account registered successfully");
@@ -118,26 +116,6 @@ export default function Register() {
               disabled={loading}
               className="w-full rounded-lg border border-[var(--border)] bg-[#F2F5FA] px-3.5 py-2 text-sm text-[var(--brand-navy)] placeholder-[#7E8CA4] focus:border-[var(--accent-blue)] focus:bg-[var(--surface)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-blue)] disabled:opacity-50"
             />
-          </div>
-
-          <div>
-            <label
-              htmlFor="reg-role"
-              className="block text-[11px] font-medium uppercase tracking-wider text-[var(--text-secondary)] mb-1.5"
-            >
-              Role
-            </label>
-            <select
-              id="reg-role"
-              value={role}
-              onChange={(e) => setRole(e.target.value as "user" | "analyst" | "admin")}
-              disabled={loading}
-              className="w-full rounded-lg border border-[var(--border)] bg-[#F2F5FA] px-3.5 py-2 text-sm text-[var(--brand-navy)] focus:border-[var(--accent-blue)] focus:bg-[var(--surface)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-blue)] disabled:opacity-50"
-            >
-              <option value="analyst">Security Analyst</option>
-              <option value="admin">SOC Administrator</option>
-              <option value="user">Standard User</option>
-            </select>
           </div>
 
           <div>

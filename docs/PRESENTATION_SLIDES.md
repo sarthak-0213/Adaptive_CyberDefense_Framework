@@ -7,7 +7,7 @@
 - **Title:** Adaptive Cyber Defense Framework (ACDF)
 - **Subtitle:** Proactive Threat Mitigation using Moving Target Defense (MTD) & Real-Time SOC Analytics
 - **Role Focus (Person 2):** Frontend Development, Backend API Integration, Security Visualization & Testing
-- **Goal:** Provide security analysts and administrators with a unified, responsive dark-themed SOC dashboard to monitor threats, triage alerts, and control dynamic MTD defenses.
+- **Goal:** Provide security analysts and administrators with a unified, responsive pastel light-themed SOC dashboard to monitor threats, triage alerts, and control dynamic MTD defenses.
 
 ---
 
@@ -21,18 +21,18 @@
 ### Slide 3: Proposed Solution
 - **Moving Target Defense (MTD):** Dynamically rotates sensitive API route aliases at configurable intervals and deploys honeypot decoy traps to detect reconnaissance.
 - **Adaptive Risk Engine:** Correlates gateway requests, failed logins, and honeypot hits into real-time IP risk scores and automated perimeter blocks.
-- **Unified Dark SOC Frontend:** A React + TypeScript dashboard connected to FastAPI that visualizes threat trends, manages alerts, and allows one-click MTD route rotation.
+- **Unified Pastel Light SOC Frontend:** A React + TypeScript dashboard connected to FastAPI that visualizes threat trends, manages alerts, and allows one-click MTD route rotation.
 
 ---
 
 ### Slide 4: System Architecture
 - **Client Layer (React + TypeScript + Vite):**
-  - Role-based SOC Dashboard, Threat Monitoring, Analytics Charts, Alert Triage, Auth UI.
+  - Role-based SOC Dashboard, Threat Monitoring, Analytics Charts, Alert Triage, Security Assessment, Reports, Settings, and Auth UI (public registration with email/password enforcing standard `user` role).
   - Centralized Axios client with JWT Bearer injection, timeout handling, and automatic refresh token rotation.
 - **API & Defense Layer (Python FastAPI):**
   - MTD Middleware (dynamic path translation + honeypot trap interception).
   - Global IP Threat Blocker Middleware.
-  - REST APIs (`/api/v1/auth/*`, `/api/v1/mtd/*`, `/api/v1/security/*`, `/api/v1/alerts/*`).
+  - REST APIs (`/api/v1/auth/*`, `/api/v1/mtd/*`, `/api/v1/security/*`, `/api/v1/alerts/*`, `/api/v1/reports/*`, `/api/v1/security-assessment/*`, `/api/v1/settings/*`).
 - **Persistence Layer:**
   - SQLite (local development) / PostgreSQL (production) via SQLAlchemy + Alembic.
 
@@ -46,7 +46,7 @@
 ---
 
 ### Slide 6: Dashboard Features
-- **Dark SOC Design:** High-contrast navy/charcoal surfaces (`#090e1a` / `#0f172a`), blue accents (`#3b82f6`), red for critical, orange for high, green for healthy.
+- **Pastel Light SOC Design:** Clean light surfaces (`#E9EDF3` background, `#F8F9FC` cards, `#E4EAF4` sidebar) with soft pastel accents (blue `#EAF1FB`, lavender `#EEEAF8`, sage `#E8F1EE`, amber `#FAF3E8`, rose `#FBEFEF`), brand navy typography (`#1B2B48`), and semantic status colors (`#3B6FD8` blue, `#D1434B` danger, `#D4832A` warning, `#2E8B63` success).
 - **Live KPI Cards:** Monitored Client Nodes, Active Threats, Critical & Active Alerts, MTD Protected Routes.
 - **System Security Strip:** System Risk Level, Active IP Blocks, Peak Risk Score, 24h Honeypot Hits, Avg Gateway Latency.
 - **Telemetry Tables & Charts:** Threat Severity Distribution, Recent Gateway Risk/Latency, Security Assessment summary, Recent Alerts, and Active MTD Route Mappings.

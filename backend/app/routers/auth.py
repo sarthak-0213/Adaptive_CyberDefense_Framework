@@ -22,7 +22,7 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 def register(user_data: UserRegister, db: Session = Depends(get_db)):
     """
-    Register a new user with email, password, and role.
+    Register a new user with email and password.
     """
     try:
         user = AuthService.register_user(db, user_data)

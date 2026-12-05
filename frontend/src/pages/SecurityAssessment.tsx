@@ -18,10 +18,12 @@ import {
   Terminal,
   Check,
   FileCheck,
+  type LucideIcon,
 } from "lucide-react";
 
 import { toast } from "sonner";
 import { AnimatedCard } from "../components/AnimatedCard";
+import { getApiErrorMessage } from "../api/client";
 import {
   runSecurityAssessment,
   getLatestAssessment,
@@ -53,7 +55,7 @@ export default function SecurityAssessment() {
       if (data?.target) {
         setTarget(data.target);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Failed to load security assessment:", err);
       toast.error("Could not fetch latest security assessment telemetry.");
     } finally {
@@ -79,9 +81,9 @@ export default function SecurityAssessment() {
       });
       setAssessment(res);
       toast.success("Security assessment completed successfully.");
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Assessment execution failed:", err);
-      toast.error(err?.response?.data?.detail || "Failed to execute security assessment.");
+      toast.error(getApiErrorMessage(err, "Failed to execute security assessment."));
     } finally {
       setRunning(false);
     }
@@ -121,7 +123,7 @@ export default function SecurityAssessment() {
     );
   };
 
-  const tabs: { id: ActiveTab; label: string; icon: any }[] = [
+  const tabs: { id: ActiveTab; label: string; icon: LucideIcon }[] = [
     { id: "summary", label: "Final Assessment", icon: FileCheck },
     { id: "network", label: "Network Recon", icon: Server },
     { id: "portal", label: "Portal Analysis", icon: Globe },
