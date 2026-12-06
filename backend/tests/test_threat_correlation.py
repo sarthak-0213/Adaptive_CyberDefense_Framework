@@ -134,9 +134,22 @@ def test_security_analytics_api(client, db_session):
     svc = fresh_svc()
     ip = "10.1.0.10"
 
-    # Create an admin token in the isolated test database
-    from conftest import create_test_token
-    token = create_test_token(client, db_session, "admin", "sec@test.com", "secpassword")
+    # Create admin user and get auth token
+    from app.core.security import hash_password
+    from app.models.user import User
+
+    admin_user = User(
+        email="sec@test.com",
+        hashed_password=hash_password("secpassword"),
+        role="admin",
+    )
+    db_session.add(admin_user)
+    db_session.commit()
+
+    login_resp = client.post("/api/v1/auth/login", json={
+        "email": "sec@test.com", "password": "secpassword"
+    })
+    token = login_resp.json()["access_token"]
     auth_headers = {"Authorization": f"Bearer {token}"}
 
     # Record some events

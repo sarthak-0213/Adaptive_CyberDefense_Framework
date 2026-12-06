@@ -4,6 +4,7 @@ import DashboardLayout from "../layouts/DashboardLayout";
 
 import Dashboard from "../pages/Dashboard";
 import Login from "../pages/Login";
+import Register from "../pages/Register";
 import Alerts from "../pages/Alerts";
 import Security from "../pages/Security";
 import ThreatAnalytics from "../pages/ThreatAnalytics";
@@ -13,11 +14,11 @@ import SecurityAssessment from "../pages/SecurityAssessment";
 
 import ProtectedRoute from "./ProtectedRoute";
 
-
 export default function AppRouter() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
 
       <Route
         element={
@@ -34,7 +35,6 @@ export default function AppRouter() {
         <Route path="security-assessment" element={<SecurityAssessment />} />
         <Route path="settings" element={<Settings />} />
       </Route>
-
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

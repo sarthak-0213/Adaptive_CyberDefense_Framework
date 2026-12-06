@@ -1,15 +1,21 @@
 import pytest
 from fastapi.testclient import TestClient
+from app.core.security import hash_password
+from app.models.user import User
 from app.services.auth_service import AuthService
 from app.schemas.auth import UserRegister
 
 
 def test_settings_endpoints_admin(client: TestClient, db_session):
-    # Register admin user
-    user_reg = UserRegister(email="settingsadmin@example.com", password="Password123", role="admin")
-    admin = AuthService.register_user(db_session, user_reg)
-    admin.role = "admin"
+    # Create admin user
+    admin = User(
+        email="settingsadmin@example.com",
+        hashed_password=hash_password("Password123"),
+        role="admin",
+    )
+    db_session.add(admin)
     db_session.commit()
+    db_session.refresh(admin)
     admin_tokens = AuthService.create_tokens_for_user(admin)
     admin_headers = {"Authorization": f"Bearer {admin_tokens.access_token}"}
 
@@ -49,7 +55,7 @@ def test_settings_endpoints_admin(client: TestClient, db_session):
 
 def test_settings_endpoints_rbac_user(client: TestClient, db_session):
     # Register normal user
-    user_reg = UserRegister(email="normaluser@example.com", password="Password123", role="user")
+    user_reg = UserRegister(email="normaluser@example.com", password="Password123")
     normal_user = AuthService.register_user(db_session, user_reg)
     user_tokens = AuthService.create_tokens_for_user(normal_user)
     user_headers = {"Authorization": f"Bearer {user_tokens.access_token}"}

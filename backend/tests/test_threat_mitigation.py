@@ -16,6 +16,30 @@ if _risk_engine_mod is None:
     _risk_engine_mod = sys.modules["app.services.risk_engine"]
 BLOCK_DURATIONS = _risk_engine_mod.BLOCK_DURATIONS
 
+def _get_admin_token(client, db_session):
+    from app.core.security import hash_password
+    from app.models.user import User
+
+    email = "admin_threat_mitigation@defense.com"
+    admin = db_session.query(User).filter(User.email == email).first()
+
+    if not admin:
+        admin = User(
+            email=email,
+            hashed_password=hash_password("AdminPass123"),
+            role="admin",
+        )
+        db_session.add(admin)
+        db_session.commit()
+
+    response = client.post(
+        "/api/v1/auth/login",
+        json={"email": email, "password": "AdminPass123"},
+    )
+    assert response.status_code == status.HTTP_200_OK
+    return response.json()["access_token"]
+
+
 
 def test_normal_ip_allowed(client):
     response = client.get("/", headers={"x-forwarded-for": "10.0.0.1"})
@@ -175,15 +199,23 @@ def test_repeated_requests_no_unnecessary_blocks(client, db_session):
     assert block_before.expires_at == expires_at_before
 
 
-def _get_admin_token(client, db_session):
-    from conftest import create_test_token
-    return create_test_token(client, db_session, "admin", "admin@defense.com", "adminpass")
+def test_manual_block_requires_admin(client):
+    # Register normal user via public registration
+    client.post(
+        "/api/v1/auth/register",
+        json={"email": "analyst2@defense.com", "password": "analystpass"}
+    )
+    login_resp = client.post(
+        "/api/v1/auth/login",
+        json={"email": "analyst2@defense.com", "password": "analystpass"}
+    )
+    token = login_resp.json()["access_token"]
 
 
 def test_manual_block_ip_success(client, db_session):
     token = _get_admin_token(client, db_session)
     headers = {"Authorization": f"Bearer {token}"}
-    
+
     # Manually block
     resp = client.post(
         "/api/v1/security/blocks/10.0.0.9/block",
@@ -203,14 +235,14 @@ def test_manual_block_ip_success(client, db_session):
 def test_manual_unblock_ip_success(client, db_session):
     token = _get_admin_token(client, db_session)
     headers = {"Authorization": f"Bearer {token}"}
-    
+
     # Block first
     client.post(
         "/api/v1/security/blocks/10.0.0.10/block",
         headers=headers,
         json={"reason": "To be unblocked", "duration_minutes": 60}
     )
-    
+
     # Verify blocked
     resp_blocked = client.get("/", headers={"x-forwarded-for": "10.0.0.10"})
     assert resp_blocked.status_code == status.HTTP_403_FORBIDDEN
@@ -228,13 +260,22 @@ def test_manual_unblock_ip_success(client, db_session):
     assert resp_unblocked.status_code == status.HTTP_200_OK
 
 
-def test_manual_block_requires_admin(client, db_session):
-    from conftest import create_test_token
-    token = create_test_token(
-        client, db_session, "analyst", "analyst2@defense.com", "analystpass"
+def test_manual_block_requires_admin(client):
+    # Register normal user via public registration
+    client.post(
+        "/api/v1/auth/register",
+        json={"email": "analyst2@defense.com", "password": "analystpass"}
     )
+    login_resp = client.post(
+        "/api/v1/auth/login",
+        json={"email": "analyst2@defense.com", "password": "analystpass"}
+    )
+    token = login_resp.json()["access_token"]
+
     headers = {"Authorization": f"Bearer {token}"}
-    
+
+    headers = {"Authorization": f"Bearer {token}"}
+
     resp = client.post(
         "/api/v1/security/blocks/10.0.0.11/block",
         headers=headers,

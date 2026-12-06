@@ -9,6 +9,7 @@ def test_mtd_status_requires_auth(client):
 
 
 def test_mtd_status_response_fields(client):
+    mtd_service.rotate_paths()
     # Register and login
     client.post(
         "/api/v1/auth/register",
@@ -57,16 +58,27 @@ def test_honeypot_interception_decoy_paths(client):
     assert any(log["decoy_path_triggered"] == "/api/v1/admin/debug" for log in logs)
 
 
-def test_manual_rotation(client):
-    from conftest import create_test_token
-    from app.core.database import SessionLocal
-    db = SessionLocal()
-    try:
-        access_token = create_test_token(
-            client, db, "admin", "admin2@defense.com", "securepassword123"
-        )
-    finally:
-        db.close()
+
+def test_manual_rotation(client, db_session):
+    mtd_service.rotate_paths()
+    # Create admin user and login
+    from app.core.security import hash_password
+    from app.models.user import User
+
+    admin_user = User(
+        email="admin2@defense.com",
+        hashed_password=hash_password("securepassword123"),
+        role="admin",
+    )
+    db_session.add(admin_user)
+    db_session.commit()
+
+    login_resp = client.post(
+        "/api/v1/auth/login",
+        json={"email": "admin2@defense.com", "password": "securepassword123"}
+    )
+    access_token = login_resp.json()["access_token"]
+
     headers = {"Authorization": f"Bearer {access_token}"}
 
     # Fetch initial status

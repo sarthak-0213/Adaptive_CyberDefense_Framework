@@ -1,12 +1,16 @@
 from datetime import datetime
-from typing import Optional
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
 class UserRegister(BaseModel):
     email: EmailStr
-    password: str = Field(..., min_length=6, description="Password must be at least 6 characters")
-    role: Optional[str] = Field("user", description="User role, e.g., user, admin, analyst")
+    password: str = Field(
+        ...,
+        min_length=6,
+        description="Password must be at least 6 characters"
+    )
+
+    model_config = ConfigDict(extra="forbid")
 
 
 class UserLogin(BaseModel):

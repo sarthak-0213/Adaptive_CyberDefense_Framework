@@ -15,14 +15,24 @@ def mock_providers():
 
 
 def _get_admin_token(client):
-    from conftest import create_test_token
     from app.core.database import SessionLocal
+    from app.core.security import hash_password
+    from app.models.user import User
+
+    email = "admin2@defense.com"
     db = SessionLocal()
     try:
-        return create_test_token(client, db, "admin", "admin2@defense.com", "adminpass")
+        if not db.query(User).filter(User.email == email).first():
+            db.add(User(email=email, hashed_password=hash_password("adminpass"), role="admin"))
+            db.commit()
     finally:
         db.close()
 
+    resp = client.post(
+        "/api/v1/auth/login",
+        json={"email": email, "password": "adminpass"}
+    )
+    return resp.json()["access_token"]
 
 def test_notification_dispatch_success(db_session, mock_providers):
     mock_email, mock_slack = mock_providers
