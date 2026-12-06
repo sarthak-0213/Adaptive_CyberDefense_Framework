@@ -11,7 +11,7 @@ def test_register_user_success(client):
     assert response.status_code == status.HTTP_201_CREATED
     data = response.json()
     assert data["email"] == "test@defense.com"
-    assert data["role"] == "analyst"
+    assert data["role"] == "user"
     assert "id" in data
 
 

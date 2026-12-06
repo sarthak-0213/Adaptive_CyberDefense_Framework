@@ -111,6 +111,16 @@ class ThreatMitigationService:
         else:
             block_record.status = "active"
 
+            # Clear only the matching active block reference
+            from app.models.threat_event import ThreatScore
+            score_rec = db.query(ThreatScore).filter(
+                ThreatScore.ip_address == ip_address,
+                ThreatScore.active_block_id == block_record.id
+            ).first()
+
+            if score_rec:
+                score_rec.active_block_id = None
+
         db.commit()
         return block_record
 
@@ -147,6 +157,20 @@ class ThreatMitigationService:
             if db_expires_at and now > db_expires_at:
                 # Expired in database
                 block_record.status = "expired"
+
+                # Clear stale active block reference
+                from app.models.threat_event import ThreatScore
+                score_rec = db.query(ThreatScore).filter(
+                    ThreatScore.ip_address == ip_address,
+                    ThreatScore.active_block_id == block_record.id
+                ).first()
+
+                if score_rec:
+                    score_rec.active_block_id = None
+
+                if ip_address in self._blocked_cache:
+                    del self._blocked_cache[ip_address]
+
                 db.commit()
                 logger.info(f"Block expired for IP {ip_address}. IP is now unblocked.")
                 return False

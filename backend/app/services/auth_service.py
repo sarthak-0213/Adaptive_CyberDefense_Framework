@@ -1,4 +1,4 @@
-import logging
+﻿import logging
 from datetime import datetime, timezone, timedelta
 from typing import Any, Optional
 import jwt
@@ -30,7 +30,7 @@ class AuthService:
         new_user = User(
             email=user_data.email,
             hashed_password=hashed,
-            role=user_data.role or "user"
+            role="user"
         )
         db.add(new_user)
         db.commit()
@@ -224,3 +224,4 @@ class AuthService:
         db.query(ActiveSession).filter(ActiveSession.user_id == user.id).update({"is_revoked": True})
         db.commit()
         logger.info(f"Password reset successful for {user.email}. All previous sessions revoked.")
+

@@ -1,25 +1,21 @@
-import pytest
+﻿import pytest
 from fastapi import status
 from sqlalchemy.orm import Session
 from app.models.audit_log import AuditLog
 from app.models.security_assessment import SecurityAssessment, AssessmentResult, SecurityFinding
 
 
-def _get_token_for_role(client, role: str):
-    email = f"assessment_{role}@defense.com"
-    try:
-        client.post(
-            "/api/v1/auth/register",
-            json={"email": email, "password": "password123", "role": role}
-        )
-    except Exception:
-        pass
-    resp = client.post(
-        "/api/v1/auth/login",
-        json={"email": email, "password": "password123"}
-    )
-    return resp.json()["access_token"]
 
+def _get_token_for_role(client, role: str):
+    from conftest import create_test_token
+    from app.core.database import SessionLocal
+
+    db = SessionLocal()
+    try:
+        email = f"{role}_test_security_assessment@defense.com"
+        return create_test_token(client, db, role, email)
+    finally:
+        db.close()
 
 def test_assessment_rbac_authorization(client):
     admin_token = _get_token_for_role(client, "admin")
@@ -202,3 +198,4 @@ def test_report_generation_and_export_security_assessment(client):
     )
     assert resp_csv.status_code == status.HTTP_200_OK
     assert "Category,Key,Value" in resp_csv.text
+

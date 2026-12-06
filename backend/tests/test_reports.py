@@ -8,6 +8,8 @@ def test_reports_endpoints(client: TestClient, db_session):
     # Register and login admin user
     user_reg = UserRegister(email="reportadmin@example.com", password="Password123", role="admin")
     user = AuthService.register_user(db_session, user_reg)
+    user.role = "admin"
+    db_session.commit()
     tokens = AuthService.create_tokens_for_user(user)
     headers = {"Authorization": f"Bearer {tokens.access_token}"}
 

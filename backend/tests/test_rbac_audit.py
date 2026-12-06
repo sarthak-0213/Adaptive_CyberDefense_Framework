@@ -1,23 +1,19 @@
-import pytest
+﻿import pytest
 from fastapi import status
 from sqlalchemy.orm import Session
 from app.models.audit_log import AuditLog
 
-def _get_token_for_role(client, role: str):
-    email = f"{role}@defense.com"
-    try:
-        client.post(
-            "/api/v1/auth/register",
-            json={"email": email, "password": "password123", "role": role}
-        )
-    except:
-        pass
-    resp = client.post(
-        "/api/v1/auth/login",
-        json={"email": email, "password": "password123"}
-    )
-    return resp.json()["access_token"]
 
+def _get_token_for_role(client, role: str):
+    from conftest import create_test_token
+    from app.core.database import SessionLocal
+
+    db = SessionLocal()
+    try:
+        email = f"{role}_test_rbac_audit@defense.com"
+        return create_test_token(client, db, role, email)
+    finally:
+        db.close()
 
 def test_rbac_isolation(client):
     user_token = _get_token_for_role(client, "user")
@@ -92,3 +88,4 @@ def test_audit_api_access(client):
     assert "items" in data
     assert isinstance(data["items"], list)
     assert "total" in data
+

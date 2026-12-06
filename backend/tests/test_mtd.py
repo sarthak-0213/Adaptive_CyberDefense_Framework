@@ -58,16 +58,15 @@ def test_honeypot_interception_decoy_paths(client):
 
 
 def test_manual_rotation(client):
-    # Register and login
-    client.post(
-        "/api/v1/auth/register",
-        json={"email": "admin2@defense.com", "password": "securepassword123", "role": "admin"}
-    )
-    login_resp = client.post(
-        "/api/v1/auth/login",
-        json={"email": "admin2@defense.com", "password": "securepassword123"}
-    )
-    access_token = login_resp.json()["access_token"]
+    from conftest import create_test_token
+    from app.core.database import SessionLocal
+    db = SessionLocal()
+    try:
+        access_token = create_test_token(
+            client, db, "admin", "admin2@defense.com", "securepassword123"
+        )
+    finally:
+        db.close()
     headers = {"Authorization": f"Bearer {access_token}"}
 
     # Fetch initial status

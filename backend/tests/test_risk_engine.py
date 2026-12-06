@@ -195,14 +195,11 @@ def test_independent_ip_scoring(client, db_session):
 
 def test_metrics_endpoint_correctness(client, db_session):
     engine = fresh_engine()
-    # Register a user + login to get a token
-    client.post("/api/v1/auth/register", json={
-        "email": "admin@test.com", "password": "testpassword", "role": "admin"
-    })
-    login_resp = client.post("/api/v1/auth/login", json={
-        "email": "admin@test.com", "password": "testpassword"
-    })
-    token = login_resp.json()["access_token"]
+    # Create an admin token in the isolated test database
+    from conftest import create_test_token
+    token = create_test_token(
+        client, db_session, "admin", "admin@test.com", "testpassword"
+    )
     headers = {"Authorization": f"Bearer {token}"}
 
     # Generate some events

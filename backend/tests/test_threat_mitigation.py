@@ -175,20 +175,13 @@ def test_repeated_requests_no_unnecessary_blocks(client, db_session):
     assert block_before.expires_at == expires_at_before
 
 
-def _get_admin_token(client):
-    client.post(
-        "/api/v1/auth/register",
-        json={"email": "admin@defense.com", "password": "adminpass", "role": "admin"}
-    )
-    resp = client.post(
-        "/api/v1/auth/login",
-        json={"email": "admin@defense.com", "password": "adminpass"}
-    )
-    return resp.json()["access_token"]
+def _get_admin_token(client, db_session):
+    from conftest import create_test_token
+    return create_test_token(client, db_session, "admin", "admin@defense.com", "adminpass")
 
 
-def test_manual_block_ip_success(client):
-    token = _get_admin_token(client)
+def test_manual_block_ip_success(client, db_session):
+    token = _get_admin_token(client, db_session)
     headers = {"Authorization": f"Bearer {token}"}
     
     # Manually block
@@ -207,8 +200,8 @@ def test_manual_block_ip_success(client):
     assert resp_blocked.status_code == status.HTTP_403_FORBIDDEN
 
 
-def test_manual_unblock_ip_success(client):
-    token = _get_admin_token(client)
+def test_manual_unblock_ip_success(client, db_session):
+    token = _get_admin_token(client, db_session)
     headers = {"Authorization": f"Bearer {token}"}
     
     # Block first
@@ -235,17 +228,11 @@ def test_manual_unblock_ip_success(client):
     assert resp_unblocked.status_code == status.HTTP_200_OK
 
 
-def test_manual_block_requires_admin(client):
-    # Register analyst
-    client.post(
-        "/api/v1/auth/register",
-        json={"email": "analyst2@defense.com", "password": "analystpass", "role": "analyst"}
+def test_manual_block_requires_admin(client, db_session):
+    from conftest import create_test_token
+    token = create_test_token(
+        client, db_session, "analyst", "analyst2@defense.com", "analystpass"
     )
-    login_resp = client.post(
-        "/api/v1/auth/login",
-        json={"email": "analyst2@defense.com", "password": "analystpass"}
-    )
-    token = login_resp.json()["access_token"]
     headers = {"Authorization": f"Bearer {token}"}
     
     resp = client.post(

@@ -8,6 +8,8 @@ def test_settings_endpoints_admin(client: TestClient, db_session):
     # Register admin user
     user_reg = UserRegister(email="settingsadmin@example.com", password="Password123", role="admin")
     admin = AuthService.register_user(db_session, user_reg)
+    admin.role = "admin"
+    db_session.commit()
     admin_tokens = AuthService.create_tokens_for_user(admin)
     admin_headers = {"Authorization": f"Bearer {admin_tokens.access_token}"}
 

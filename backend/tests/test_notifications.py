@@ -15,18 +15,13 @@ def mock_providers():
 
 
 def _get_admin_token(client):
+    from conftest import create_test_token
+    from app.core.database import SessionLocal
+    db = SessionLocal()
     try:
-        client.post(
-            "/api/v1/auth/register",
-            json={"email": "admin2@defense.com", "password": "adminpass", "role": "admin"}
-        )
-    except:
-        pass
-    resp = client.post(
-        "/api/v1/auth/login",
-        json={"email": "admin2@defense.com", "password": "adminpass"}
-    )
-    return resp.json()["access_token"]
+        return create_test_token(client, db, "admin", "admin2@defense.com", "adminpass")
+    finally:
+        db.close()
 
 
 def test_notification_dispatch_success(db_session, mock_providers):

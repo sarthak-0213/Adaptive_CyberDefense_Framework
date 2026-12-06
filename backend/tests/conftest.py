@@ -69,6 +69,15 @@ def setup_db():
     original_session_local = db_module.SessionLocal
     db_module.SessionLocal = TestingSessionLocal
 
+    # Initialize MTD routes for tests (scheduler is disabled under TESTING)
+    from app.services.mtd_service import mtd_service
+    mtd_service.active_routes.clear()
+    mtd_service.reverse_active_routes.clear()
+    mtd_service.history.clear()
+    mtd_service.last_rotation = None
+    mtd_service.rotate_paths()
+
+
     yield
 
     # Restore original SessionLocal
@@ -86,6 +95,34 @@ def setup_db():
             os.remove("./test.db")
         except (PermissionError, Exception):
             pass
+
+
+def create_test_token(client, db_session, role, email, password="TestPass123!"):
+    """Create a user through public registration, assign role only in test DB, then login."""
+    from app.models.user import User
+
+    response = client.post(
+        "/api/v1/auth/register",
+        json={"email": email, "password": password}
+    )
+    if response.status_code not in (200, 201):
+        raise AssertionError(f"Test registration failed: {response.status_code} {response.text}")
+
+    user = db_session.query(User).filter(User.email == email).first()
+    if user is None:
+        raise AssertionError(f"Registered test user not found: {email}")
+
+    user.role = role
+    db_session.commit()
+
+    login = client.post(
+        "/api/v1/auth/login",
+        json={"email": email, "password": password}
+    )
+    if login.status_code != 200:
+        raise AssertionError(f"Test login failed: {login.status_code} {login.text}")
+
+    return login.json()["access_token"]
 
 
 @pytest.fixture(scope="function")
