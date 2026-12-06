@@ -5,15 +5,24 @@ from app.models.audit_log import AuditLog
 
 
 def _get_token_for_role(client, role: str):
-    from conftest import create_test_token
     from app.core.database import SessionLocal
+    from app.core.security import hash_password
+    from app.models.user import User
 
+    email = f"{role}@defense.com"
     db = SessionLocal()
     try:
-        email = f"{role}_test_rbac_audit@defense.com"
-        return create_test_token(client, db, role, email)
+        if not db.query(User).filter(User.email == email).first():
+            db.add(User(email=email, hashed_password=hash_password("password123"), role=role))
+            db.commit()
     finally:
         db.close()
+
+    resp = client.post(
+        "/api/v1/auth/login",
+        json={"email": email, "password": "password123"}
+    )
+    return resp.json()["access_token"]
 
 def test_rbac_isolation(client):
     user_token = _get_token_for_role(client, "user")

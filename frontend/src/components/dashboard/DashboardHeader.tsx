@@ -1,66 +1,76 @@
-import { RefreshCw, ShieldCheck, Radio, Search } from "lucide-react";
+import { RefreshCw, ShieldCheck, ShieldAlert } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 
 interface DashboardHeaderProps {
-  onRefresh?: () => void;
+  onRefresh?: () => Promise<void> | void;
+  mtdEnabled?: boolean;
+  systemRiskLevel?: string;
 }
 
-export default function DashboardHeader({ onRefresh }: DashboardHeaderProps) {
+export default function DashboardHeader({
+  onRefresh,
+  mtdEnabled = false,
+  systemRiskLevel = "LOW",
+}: DashboardHeaderProps) {
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  const handleRefresh = () => {
+  const handleRefresh = async () => {
     setIsRefreshing(true);
-    toast.info("Refreshing real-time telemetry stream...");
-    if (onRefresh) onRefresh();
-    setTimeout(() => {
-      setIsRefreshing(false);
-      toast.success("Dashboard telemetry up to date");
-    }, 600);
+    try {
+      if (onRefresh) await onRefresh();
+    } finally {
+      setTimeout(() => setIsRefreshing(false), 350);
+    }
   };
 
+  const isHealthy = systemRiskLevel === "LOW";
+
   return (
-    <div className="flex min-w-0 flex-col gap-4 border-b border-[var(--border)] pb-6 md:flex-row md:items-start md:justify-between">
-      {/* Left: title + subtitle — must be allowed to shrink */}
+    <div className="flex min-w-0 flex-col gap-3 border-b border-[var(--border)] pb-4 md:flex-row md:items-center md:justify-between">
       <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="text-xl font-semibold tracking-tight text-[var(--brand-navy)]">
             Adaptive Cyber Defense Command
           </h1>
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[rgba(30,142,90,0.3)] bg-[rgba(30,142,90,0.1)] px-2.5 py-0.5 text-xs font-semibold text-[var(--success)]">
-            <Radio className="h-3 w-3 animate-pulse" />
-            LIVE FEED
+          <span
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-mono font-semibold ${
+              isHealthy
+                ? "border-[#B6D7CA] bg-[var(--surface-sage)] text-[#236B4D]"
+                : "border-[#E7CCA4] bg-[var(--surface-amber)] text-[#B86A1B]"
+            }`}
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                isHealthy ? "bg-[#2E8B63]" : "bg-[#D4832A]"
+              }`}
+            />
+            RISK: {systemRiskLevel}
           </span>
         </div>
-        <p className="mt-1 text-sm text-[var(--text-secondary)]">
-          Real-time cyber defense telemetry, security incident logging &amp; MTD dynamic
-          threat response.
+        <p className="mt-1 text-xs text-[var(--text-secondary)]">
+          Live security telemetry, threat correlation, and Moving Target Defense (MTD) status.
         </p>
       </div>
 
-      {/* Right: controls — wrap gracefully on narrow screens */}
-      <div className="flex shrink-0 flex-wrap items-center gap-3">
-        <div className="hidden items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs text-[var(--text-secondary)] sm:flex shadow-sm">
-          <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--success)]" />
-          <span>
-            MTD Defense: <strong className="text-[var(--success)]">ACTIVE</strong>
+      <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+        <div className="hidden items-center gap-2 rounded-lg border border-[#C9DAF5] bg-[var(--surface-blue)] px-3 py-1.5 text-xs text-[var(--brand-navy)] sm:flex">
+          {mtdEnabled ? (
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#2E8B63]" />
+          ) : (
+            <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-[#D4832A]" />
+          )}
+          <span className="text-[11px]">
+            MTD:{" "}
+            <strong className={`font-mono ${mtdEnabled ? "text-[#236B4D]" : "text-[#B86A1B]"}`}>
+              {mtdEnabled ? "ACTIVE" : "STANDBY"}
+            </strong>
           </span>
-        </div>
-
-        {/* Search */}
-        <div className="relative w-48 sm:w-56">
-          <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-secondary)]" />
-          <input
-            type="text"
-            placeholder="Search assets or alerts..."
-            className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] py-1.5 pl-8 pr-3 text-xs text-[var(--text-primary)] placeholder-[var(--text-secondary)] focus:border-[var(--accent-blue)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-blue)] shadow-sm"
-          />
         </div>
 
         <button
           onClick={handleRefresh}
           disabled={isRefreshing}
-          className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] transition hover:border-[var(--accent-blue)] hover:bg-[#F0F0EC] active:scale-95 disabled:opacity-50 shadow-sm"
+          className="flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--brand-navy)] transition hover:border-[var(--border-strong)] hover:bg-[var(--surface-blue)] disabled:opacity-50 shadow-2xs"
         >
           <RefreshCw
             className={`h-3.5 w-3.5 text-[var(--accent-blue)] ${isRefreshing ? "animate-spin" : ""}`}

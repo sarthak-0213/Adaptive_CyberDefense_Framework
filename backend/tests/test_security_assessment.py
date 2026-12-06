@@ -5,6 +5,25 @@ from app.models.audit_log import AuditLog
 from app.models.security_assessment import SecurityAssessment, AssessmentResult, SecurityFinding
 
 
+def _get_token_for_role(client, role: str):
+    from app.core.database import SessionLocal
+    from app.core.security import hash_password
+    from app.models.user import User
+
+    email = f"assessment_{role}@defense.com"
+    db = SessionLocal()
+    try:
+        if not db.query(User).filter(User.email == email).first():
+            db.add(User(email=email, hashed_password=hash_password("password123"), role=role))
+            db.commit()
+    finally:
+        db.close()
+
+    resp = client.post(
+        "/api/v1/auth/login",
+        json={"email": email, "password": "password123"}
+    )
+    return resp.json()["access_token"]
 
 def _get_token_for_role(client, role: str):
     from conftest import create_test_token

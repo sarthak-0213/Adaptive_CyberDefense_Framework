@@ -49,9 +49,15 @@ class AuthService:
             logger.warning(f"Authentication failed: User {email} is inactive.")
             raise ValueError("User account is inactive")
 
-        if user.locked_until and user.locked_until > datetime.now(timezone.utc):
-            logger.warning(f"Authentication failed: User {email} is locked out until {user.locked_until}.")
-            raise ValueError("Account is temporarily locked due to too many failed attempts")
+        if user.locked_until:
+            locked_until = (
+                user.locked_until.replace(tzinfo=timezone.utc)
+                if user.locked_until.tzinfo is None
+                else user.locked_until
+            )
+            if locked_until > datetime.now(timezone.utc):
+                logger.warning(f"Authentication failed: User {email} is locked out until {user.locked_until}.")
+                raise ValueError("Account is temporarily locked due to too many failed attempts")
 
         if not verify_password(plain_password, user.hashed_password):
             user.failed_logins += 1

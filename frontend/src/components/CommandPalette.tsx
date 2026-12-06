@@ -9,6 +9,7 @@ import {
   FileBarChart,
   Settings,
   Search,
+  ShieldCheck,
 } from "lucide-react";
 
 export function CommandPalette({ open, setOpen }: { open: boolean; setOpen: (open: boolean) => void }) {
@@ -19,6 +20,9 @@ export function CommandPalette({ open, setOpen }: { open: boolean; setOpen: (ope
       if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
         setOpen(true);
+      }
+      if (e.key === "Escape") {
+        setOpen(false);
       }
     };
 
@@ -34,52 +38,46 @@ export function CommandPalette({ open, setOpen }: { open: boolean; setOpen: (ope
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-[15vh]">
-      <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm" onClick={() => setOpen(false)} />
+    <div className="fixed inset-0 z-50 flex items-start justify-center pt-[15vh] px-4">
+      <div className="fixed inset-0 bg-[#152033]/25 backdrop-blur-xs" onClick={() => setOpen(false)} />
       <Command
-        className="relative z-50 flex w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)] shadow-2xl"
+        className="relative z-50 flex w-full max-w-xl flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)] shadow-lg"
         label="Global Command Menu"
       >
-        <div className="flex items-center border-b border-[var(--border)] px-3">
-          <Search className="mr-2 h-5 w-5 shrink-0 text-[var(--text-secondary)]" />
+        <div className="flex items-center border-b border-[var(--border)] bg-[var(--topbar-bg)] px-3.5">
+          <Search className="mr-2.5 h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
           <Command.Input
             autoFocus
-            className="flex h-14 w-full rounded-md bg-transparent py-3 text-sm outline-none placeholder:text-[var(--text-secondary)]"
+            className="flex h-11 w-full bg-transparent py-2.5 text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)]"
             placeholder="Search commands or navigate..."
           />
         </div>
         <Command.List className="max-h-[300px] overflow-y-auto overflow-x-hidden p-2">
-          <Command.Empty className="py-6 text-center text-sm text-[var(--text-secondary)]">
+          <Command.Empty className="py-6 text-center text-xs text-[var(--text-secondary)]">
             No results found.
           </Command.Empty>
 
-          <Command.Group heading="Navigation" className="text-xs font-medium text-[var(--text-secondary)] px-2 py-1">
-            <Command.Item onSelect={() => runCommand(() => navigate("/"))} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm text-[var(--text-primary)] aria-selected:bg-[var(--accent-blue)] aria-selected:text-white">
-              <LayoutDashboard className="h-4 w-4" /> Dashboard
+          <Command.Group heading="Navigation" className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-secondary)] px-2 py-1">
+            <Command.Item onSelect={() => runCommand(() => navigate("/"))} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-[var(--brand-navy)] aria-selected:bg-[var(--surface-blue)] aria-selected:text-[#1E40AF]">
+              <LayoutDashboard className="h-3.5 w-3.5 text-[#54688A]" /> Dashboard
             </Command.Item>
-            <Command.Item onSelect={() => runCommand(() => navigate("/alerts"))} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm text-[var(--text-primary)] aria-selected:bg-[var(--accent-blue)] aria-selected:text-white">
-              <TriangleAlert className="h-4 w-4" /> Alerts
+            <Command.Item onSelect={() => runCommand(() => navigate("/security"))} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-[var(--brand-navy)] aria-selected:bg-[var(--surface-blue)] aria-selected:text-[#1E40AF]">
+              <Shield className="h-3.5 w-3.5 text-[#54688A]" /> Threat Monitoring & MTD
             </Command.Item>
-            <Command.Item onSelect={() => runCommand(() => navigate("/security"))} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm text-[var(--text-primary)] aria-selected:bg-[var(--accent-blue)] aria-selected:text-white">
-              <Shield className="h-4 w-4" /> Security
+            <Command.Item onSelect={() => runCommand(() => navigate("/threats"))} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-[var(--brand-navy)] aria-selected:bg-[var(--surface-blue)] aria-selected:text-[#1E40AF]">
+              <Activity className="h-3.5 w-3.5 text-[#54688A]" /> Security Analytics
             </Command.Item>
-            <Command.Item onSelect={() => runCommand(() => navigate("/threats"))} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm text-[var(--text-primary)] aria-selected:bg-[var(--accent-blue)] aria-selected:text-white">
-              <Activity className="h-4 w-4" /> Threat Analytics
+            <Command.Item onSelect={() => runCommand(() => navigate("/alerts"))} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-[var(--brand-navy)] aria-selected:bg-[var(--surface-blue)] aria-selected:text-[#1E40AF]">
+              <TriangleAlert className="h-3.5 w-3.5 text-[#54688A]" /> Alerts
             </Command.Item>
-            <Command.Item onSelect={() => runCommand(() => navigate("/reports"))} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm text-[var(--text-primary)] aria-selected:bg-[var(--accent-blue)] aria-selected:text-white">
-              <FileBarChart className="h-4 w-4" /> Reports
+            <Command.Item onSelect={() => runCommand(() => navigate("/security-assessment"))} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-[var(--brand-navy)] aria-selected:bg-[var(--surface-blue)] aria-selected:text-[#1E40AF]">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#54688A]" /> Security Assessment
             </Command.Item>
-            <Command.Item onSelect={() => runCommand(() => navigate("/settings"))} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm text-[var(--text-primary)] aria-selected:bg-[var(--accent-blue)] aria-selected:text-white">
-              <Settings className="h-4 w-4" /> Settings
+            <Command.Item onSelect={() => runCommand(() => navigate("/reports"))} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-[var(--brand-navy)] aria-selected:bg-[var(--surface-blue)] aria-selected:text-[#1E40AF]">
+              <FileBarChart className="h-3.5 w-3.5 text-[#54688A]" /> Reports
             </Command.Item>
-          </Command.Group>
-
-          <Command.Group heading="Actions" className="text-xs font-medium text-[var(--text-secondary)] px-2 py-1 mt-2">
-            <Command.Item onSelect={() => runCommand(() => { navigate("/reports"); })} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm text-[var(--text-primary)] aria-selected:bg-[var(--accent-blue)] aria-selected:text-white">
-              <FileBarChart className="h-4 w-4" /> Generate Security Audit Report
-            </Command.Item>
-            <Command.Item onSelect={() => runCommand(() => { window.location.reload(); })} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm text-[var(--text-primary)] aria-selected:bg-[var(--accent-blue)] aria-selected:text-white">
-              <Search className="h-4 w-4" /> Refresh Data
+            <Command.Item onSelect={() => runCommand(() => navigate("/settings"))} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-[var(--brand-navy)] aria-selected:bg-[var(--surface-blue)] aria-selected:text-[#1E40AF]">
+              <Settings className="h-3.5 w-3.5 text-[#54688A]" /> Settings
             </Command.Item>
           </Command.Group>
         </Command.List>

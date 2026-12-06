@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { AnimatedCard } from "../components/AnimatedCard";
 import { toast } from "sonner";
+import { formatLocalDateTime } from "../utils/date";
 import {
   getReports,
   getReportSummary,
@@ -45,7 +46,7 @@ export default function Reports() {
       setReports(reportsData);
       setSummary(summaryData);
       setAuditLogs(logsData);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Reports fetch error:", err);
       toast.error("Failed to load reports telemetry from backend.");
     } finally {
@@ -67,7 +68,7 @@ export default function Reports() {
       // Refresh audit logs
       const updatedLogs = await getAuditLogs();
       setAuditLogs(updatedLogs);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Generate report error:", err);
       toast.error("Failed to generate report.");
     } finally {
@@ -102,26 +103,25 @@ export default function Reports() {
       toast.success(`Exported ${reportId} report as ${format}`);
       const updatedLogs = await getAuditLogs();
       setAuditLogs(updatedLogs);
-    } catch (err) {
+    } catch {
       toast.error(`Failed to export ${reportId} report.`);
     }
   };
 
   return (
-    <div className="space-y-8 text-white min-w-0">
+    <div className="space-y-6 text-[var(--text-primary)] min-w-0">
       {/* Header */}
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between border-b border-[var(--border)] pb-6">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between border-b border-[var(--border)] pb-4">
         <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-bold text-[var(--text-primary)] tracking-tight">
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-xl font-semibold text-[var(--text-primary)] tracking-tight">
               Compliance & Security Reports
             </h1>
-            <span className="rounded-full border border-[rgba(30,142,90,0.3)] bg-[rgba(30,142,90,0.1)] px-3 py-0.5 text-xs font-semibold text-[var(--success)] flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-[var(--success)] animate-pulse"></span>
+            <span className="rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-mono font-medium text-emerald-700">
               Live Backend Connected
             </span>
           </div>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
+          <p className="mt-1 text-xs text-[var(--text-secondary)]">
             Automated security compliance reporting, incident violation logs, honeypot events & MTD telemetry.
           </p>
         </div>
@@ -129,76 +129,76 @@ export default function Reports() {
         <button
           onClick={fetchData}
           disabled={loading}
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] hover:bg-[#F0F0EC] transition shadow-sm"
+          className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-300 hover:bg-[var(--surface-elevated)] transition"
         >
-          <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+          <RefreshCw className={`h-3.5 w-3.5 text-slate-500 ${loading ? "animate-spin" : ""}`} />
           <span>Refresh Data</span>
         </button>
       </div>
 
       {/* Summary Telemetry Metrics */}
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
-          <div className="flex items-center justify-between text-[var(--text-secondary)] text-xs font-semibold">
+        <div className="rounded-xl border border-[#C9DAF5] bg-[var(--surface-blue)] p-4 shadow-[var(--shadow-card)]">
+          <div className="flex items-center justify-between text-[#2B54A3] text-xs font-semibold">
             <span>Total Events</span>
-            <Activity className="h-4 w-4 text-cyan-400" />
+            <Activity className="h-4 w-4 text-[var(--accent-blue)]" />
           </div>
-          <p className="mt-2 text-2xl font-bold text-white">
+          <p className="mt-2 text-2xl font-bold text-[var(--brand-navy)]">
             {loading ? "..." : summary?.total_events ?? 0}
           </p>
-          <p className="text-[11px] text-slate-500 mt-1">Logged telemetry</p>
+          <p className="text-[11px] text-[#2B54A3]/80 mt-1">Logged telemetry</p>
         </div>
 
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
-          <div className="flex items-center justify-between text-[var(--text-secondary)] text-xs font-semibold">
+        <div className="rounded-xl border border-[#EAD7BB] bg-[var(--surface-amber)] p-4 shadow-[var(--shadow-card)]">
+          <div className="flex items-center justify-between text-[#B86A1B] text-xs font-semibold">
             <span>Honeypot Hits</span>
             <AlertTriangle className="h-4 w-4 text-[var(--warning)]" />
           </div>
-          <p className="mt-2 text-2xl font-bold text-[var(--warning)]">
+          <p className="mt-2 text-2xl font-bold text-[#B86A1B]">
             {loading ? "..." : summary?.honeypot_hits_24h ?? 0}
           </p>
-          <p className="text-[11px] text-[var(--text-secondary)] mt-1">Decoy hits (24h)</p>
+          <p className="text-[11px] text-[#B86A1B]/80 mt-1">Decoy hits (24h)</p>
         </div>
 
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
-          <div className="flex items-center justify-between text-[var(--text-secondary)] text-xs font-semibold">
+        <div className="rounded-xl border border-[#F0C8CE] bg-[var(--surface-rose)] p-4 shadow-[var(--shadow-card)]">
+          <div className="flex items-center justify-between text-[#B92B36] text-xs font-semibold">
             <span>Active Blocks</span>
             <Lock className="h-4 w-4 text-[var(--danger)]" />
           </div>
-          <p className="mt-2 text-2xl font-bold text-[var(--danger)]">
+          <p className="mt-2 text-2xl font-bold text-[#B92B36]">
             {loading ? "..." : summary?.blocked_ips_count ?? 0}
           </p>
-          <p className="text-[11px] text-[var(--text-secondary)] mt-1">Blacklisted IPs</p>
+          <p className="text-[11px] text-[#B92B36]/80 mt-1">Blacklisted IPs</p>
         </div>
 
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
-          <div className="flex items-center justify-between text-[var(--text-secondary)] text-xs font-semibold">
+        <div className="rounded-xl border border-[#D6CFF0] bg-[var(--surface-lavender)] p-4 shadow-[var(--shadow-card)]">
+          <div className="flex items-center justify-between text-[#5B52B8] text-xs font-semibold">
             <span>Active Alerts</span>
-            <AlertTriangle className="h-4 w-4 text-[var(--warning)]" />
+            <AlertTriangle className="h-4 w-4 text-[#8B7CE8]" />
           </div>
-          <p className="mt-2 text-2xl font-bold text-[var(--text-primary)]">
+          <p className="mt-2 text-2xl font-bold text-[#3B3486]">
             {loading ? "..." : summary?.active_alerts_count ?? 0}
           </p>
-          <p className="text-[11px] text-[var(--text-secondary)] mt-1">Safety violations</p>
+          <p className="text-[11px] text-[#5B52B8]/80 mt-1">Safety violations</p>
         </div>
 
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
-          <div className="flex items-center justify-between text-[var(--text-secondary)] text-xs font-semibold">
+        <div className="rounded-xl border border-[#C4DDD3] bg-[var(--surface-sage)] p-4 shadow-[var(--shadow-card)]">
+          <div className="flex items-center justify-between text-[#236B4D] text-xs font-semibold">
             <span>MTD Rotations</span>
             <ShieldCheck className="h-4 w-4 text-[var(--success)]" />
           </div>
-          <p className="mt-2 text-2xl font-bold text-[var(--success)]">
+          <p className="mt-2 text-2xl font-bold text-[#236B4D]">
             {loading ? "..." : summary?.mtd_rotations_count ?? 0}
           </p>
-          <p className="text-[11px] text-[var(--text-secondary)] mt-1">Dynamic path shuffles</p>
+          <p className="text-[11px] text-[#236B4D]/80 mt-1">Dynamic path shuffles</p>
         </div>
 
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow-card)]">
           <div className="flex items-center justify-between text-[var(--text-secondary)] text-xs font-semibold">
             <span>Audit Trail</span>
             <History className="h-4 w-4 text-[var(--info)]" />
           </div>
-          <p className="mt-2 text-2xl font-bold text-[var(--info)]">
+          <p className="mt-2 text-2xl font-bold text-[var(--brand-navy)]">
             {loading ? "..." : summary?.total_audit_logs ?? 0}
           </p>
           <p className="text-[11px] text-[var(--text-secondary)] mt-1">Admin action records</p>
@@ -243,17 +243,17 @@ export default function Reports() {
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     onClick={() => handleExportDirect(report.id, "JSON")}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-[#FAFAF8] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[#F0F0EC] transition"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-[var(--surface-elevated)] transition"
                   >
-                    <Download className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
+                    <Download className="h-3.5 w-3.5 text-slate-500" />
                     <span>JSON</span>
                   </button>
 
                   <button
                     onClick={() => handleExportDirect(report.id, "CSV")}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-[#FAFAF8] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[#F0F0EC] transition"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-[var(--surface-elevated)] transition"
                   >
-                    <Download className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
+                    <Download className="h-3.5 w-3.5 text-slate-500" />
                     <span>CSV</span>
                   </button>
                 </div>
@@ -277,24 +277,24 @@ export default function Reports() {
 
               <button
                 onClick={() => setPreviewOpen(false)}
-                className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[#F0F0EC] hover:text-[var(--text-primary)] transition"
+                className="rounded-md p-1.5 text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)] hover:text-[var(--text-primary)] transition"
               >
-                <XCircle className="h-6 w-6" />
+                <XCircle className="h-5 w-5" />
               </button>
             </div>
 
             {/* Summary Metrics Pill list */}
-            <div className="flex flex-wrap gap-3 bg-[var(--background)] p-3 rounded-lg border border-[var(--border)] text-xs">
+            <div className="flex flex-wrap gap-3 bg-[var(--background)] p-3 rounded-md border border-[var(--border)] text-xs">
               {Object.entries(activeReportData.summary).map(([k, v]) => (
                 <div key={k} className="flex items-center gap-1.5">
                   <span className="text-[var(--text-secondary)] capitalize">{k.replace(/_/g, " ")}:</span>
-                  <span className="font-bold text-[var(--accent-blue)]">{String(v)}</span>
+                  <span className="font-mono font-semibold text-[var(--accent-blue)]">{String(v)}</span>
                 </div>
               ))}
             </div>
 
             {/* Data Table / JSON View */}
-            <div className="flex-1 overflow-y-auto rounded-lg border border-[var(--border)] bg-[#FAFAF8] p-4 font-mono text-xs text-[var(--text-primary)]">
+            <div className="flex-1 overflow-y-auto rounded-md border border-[var(--border)] bg-[var(--background)] p-4 font-mono text-xs text-slate-800">
               <pre className="whitespace-pre-wrap">
                 {JSON.stringify(activeReportData.data, null, 2)}
               </pre>
@@ -303,9 +303,9 @@ export default function Reports() {
             <div className="flex items-center justify-end gap-3 pt-2">
               <button
                 onClick={() => handleExportDirect(activeReportData.id, "CSV")}
-                className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[#F0F0EC] transition"
+                className="inline-flex items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] transition"
               >
-                <Download className="h-4 w-4" />
+                <Download className="h-3.5 w-3.5" />
                 Export CSV
               </button>
               <button
@@ -351,7 +351,7 @@ export default function Reports() {
               </thead>
               <tbody className="divide-y divide-[var(--border)] font-mono">
                 {auditLogs.slice(0, 10).map((log) => (
-                  <tr key={log.id} className="hover:bg-[#FAFAF8] transition-colors">
+                  <tr key={log.id} className="hover:bg-[var(--surface-elevated)]/60 transition-colors">
                     <td className="py-2.5 px-3 text-[var(--text-secondary)]">#{log.id}</td>
                     <td className="py-2.5 px-3 font-semibold text-[var(--text-primary)]">
                       {log.user_email}
@@ -367,7 +367,7 @@ export default function Reports() {
                     </td>
                     <td className="py-2.5 px-3 text-[var(--text-secondary)]">{log.ip_address || "127.0.0.1"}</td>
                     <td className="py-2.5 px-3 text-[var(--text-secondary)]">
-                      {new Date(log.timestamp).toLocaleString()}
+                      {formatLocalDateTime(log.timestamp)}
                     </td>
                   </tr>
                 ))}

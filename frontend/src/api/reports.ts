@@ -35,8 +35,8 @@ export interface ReportGenerateResponse {
   size: string;
   format: string;
   description: string;
-  summary: Record<string, any>;
-  data: Array<Record<string, any>>;
+  summary: Record<string, unknown>;
+  data: Array<Record<string, unknown>>;
 }
 
 export interface AuditLogOut {
