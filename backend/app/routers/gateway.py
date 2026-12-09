@@ -27,7 +27,10 @@ logger = logging.getLogger("gateway")
 
 router = APIRouter(prefix="/gateway", tags=["Security Gateway"])
 
-UPSTREAM_BASE_URL = os.environ.get("SECURESHOP_UPSTREAM_URL", "http://127.0.0.1:8001").rstrip("/")
+UPSTREAM_BASE_URL = (os.environ.get("SECURESHOP_UPSTREAM_URL") or settings.SECURESHOP_UPSTREAM_URL).rstrip("/")
+ACDF_GATEWAY_SECRET = os.environ.get("ACDF_GATEWAY_SECRET") or settings.ACDF_GATEWAY_SECRET
+UPSTREAM_TIMEOUT = httpx.Timeout(settings.GATEWAY_UPSTREAM_TIMEOUT_SECONDS, connect=10.0)
+UPSTREAM_TRUST_ENV = not any(h in UPSTREAM_BASE_URL for h in ("127.0.0.1", "localhost", "::1"))
 
 # Track rapid failed logins per IP: ip -> list of timestamps
 _failed_login_tracker: Dict[str, List[float]] = defaultdict(list)
@@ -53,9 +56,17 @@ GATEWAY_DECOYS = {
 # Permitted SecureShop API path prefixes (SSRF / Open Proxy prevention)
 PERMITTED_PATH_PREFIXES = [
     "api/products",
+    "api/categories",
     "api/orders",
     "api/auth",
-    "api/admin/dashboard",
+    "api/addresses",
+    "api/cart",
+    "api/wishlist",
+    "api/checkout",
+    "api/reviews",
+    "api/complaints",
+    "api/admin",
+    "uploads",
     "health",
     "api/health",
 ]
@@ -282,9 +293,11 @@ async def handle_proxy_request(path: str, request: Request, db: Session, route_p
         if k.lower() not in HOP_BY_HOP_HEADERS
     }
     forward_headers["x-forwarded-for"] = client_ip
+    if ACDF_GATEWAY_SECRET:
+        forward_headers["x-acdf-gateway-key"] = ACDF_GATEWAY_SECRET
 
     try:
-        async with httpx.AsyncClient(timeout=15.0) as client:
+        async with httpx.AsyncClient(timeout=UPSTREAM_TIMEOUT, trust_env=UPSTREAM_TRUST_ENV) as client:
             upstream_resp = await client.request(
                 method=request.method,
                 url=upstream_url,
@@ -390,6 +403,84 @@ async def handle_proxy_request(path: str, request: Request, db: Session, route_p
         headers=resp_headers,
         media_type=upstream_resp.headers.get("content-type")
     )
+
+
+@router.get("/secureshop/mtd/resolve")
+async def resolve_secureshop_mtd_route(
+    request: Request,
+    target: str = "/gateway/secureshop/api/admin/dashboard",
+    db: Session = Depends(get_db),
+):
+    """
+    Resolve the active MTD dynamic alias for an authorized SecureShop ADMIN.
+    Validates the caller's SecureShop JWT against upstream /api/auth/me so
+    unauthenticated attackers or non-admin users cannot enumerate MTD routes.
+    """
+    client_ip = get_client_ip(request)
+    if threat_mitigation_service.is_ip_blocked(db, client_ip):
+        return JSONResponse(
+            status_code=status.HTTP_403_FORBIDDEN,
+            content={"detail": "Forbidden: IP address is currently blocked by Adaptive Cyber Defense"},
+        )
+
+    auth_header = request.headers.get("authorization")
+    if not auth_header or not auth_header.lower().startswith("bearer "):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authorization token required to resolve MTD route",
+        )
+
+    verify_headers = {"authorization": auth_header}
+    if ACDF_GATEWAY_SECRET:
+        verify_headers["x-acdf-gateway-key"] = ACDF_GATEWAY_SECRET
+
+    try:
+        async with httpx.AsyncClient(timeout=UPSTREAM_TIMEOUT, trust_env=UPSTREAM_TRUST_ENV) as client:
+            me_resp = await client.get(f"{UPSTREAM_BASE_URL}/api/auth/me", headers=verify_headers)
+    except httpx.ConnectError:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Upstream test website service unavailable. Ensure SecureShop backend is running.",
+        )
+    except httpx.TimeoutException:
+        raise HTTPException(
+            status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+            detail="Gateway timed out waiting for upstream response.",
+        )
+
+    if me_resp.status_code != 200:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired SecureShop session",
+        )
+
+    user_data = me_resp.json()
+    if user_data.get("role") not in ("ADMIN", "SUPER_ADMIN"):
+        risk_engine.record_event(
+            db=db,
+            ip_address=client_ip,
+            event_type="direct_protected_path",
+            source="gateway_mtd",
+            metadata={"path": target, "reason": "non_admin_mtd_resolve"},
+        )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin privileges required for MTD route resolution",
+        )
+
+    # Look up active dynamic alias for the target path
+    active_routes = mtd_service.get_active_routes()
+    dynamic_path = None
+    for dyn, real in active_routes.items():
+        if real == target:
+            dynamic_path = dyn
+            break
+
+    return {
+        "mtd_enabled": mtd_service.enabled,
+        "target": target,
+        "dynamic_path": dynamic_path or target,
+    }
 
 
 # Primary route for SecureShop: /gateway/secureshop/...

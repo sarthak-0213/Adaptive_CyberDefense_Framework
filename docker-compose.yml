@@ -52,6 +52,9 @@ services:
       - MTD_ROTATION_INTERVAL_SECONDS=${MTD_ROTATION_INTERVAL_SECONDS:-60}
       - MODEL_PATH=/workspace/ai-engine/models/best.pt
       - REDIS_URL=redis://redis:6379/0
+      - SECURESHOP_UPSTREAM_URL=${SECURESHOP_UPSTREAM_URL:-http://127.0.0.1:8001}
+      - ACDF_GATEWAY_SECRET=${ACDF_GATEWAY_SECRET:-}
+      - GATEWAY_UPSTREAM_TIMEOUT_SECONDS=${GATEWAY_UPSTREAM_TIMEOUT_SECONDS:-45.0}
     volumes:
       - ./ai-engine/models:/workspace/ai-engine/models:ro
       - uploads_data:/workspace/uploads
