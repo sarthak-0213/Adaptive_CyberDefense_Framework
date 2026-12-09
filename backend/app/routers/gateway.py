@@ -391,10 +391,13 @@ async def handle_proxy_request(path: str, request: Request, db: Session, route_p
         mitigation_action="none",
     )
 
-    # Pass through response excluding hop-by-hop headers
+    # Pass through response excluding hop-by-hop, encoding, and upstream CORS headers
+    # (httpx already decodes content-encoding, and ACDF CORSMiddleware owns CORS headers)
     resp_headers = {
         k: v for k, v in upstream_resp.headers.items()
         if k.lower() not in HOP_BY_HOP_HEADERS
+        and k.lower() != "content-encoding"
+        and not k.lower().startswith("access-control-")
     }
 
     return Response(

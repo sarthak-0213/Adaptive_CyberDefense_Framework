@@ -101,9 +101,12 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 # CORS configuration
 if settings.BACKEND_CORS_ORIGINS:
+    cors_origins = [str(origin) for origin in settings.BACKEND_CORS_ORIGINS]
+    allow_all = "*" in cors_origins
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=[str(origin) for origin in settings.BACKEND_CORS_ORIGINS],
+        allow_origins=[] if allow_all else cors_origins,
+        allow_origin_regex=r"https?://.*" if allow_all else None,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
