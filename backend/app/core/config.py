@@ -51,6 +51,18 @@ class Settings(BaseSettings):
     # CORS
     BACKEND_CORS_ORIGINS: List[str] = ["*"]
 
+    @field_validator("BACKEND_CORS_ORIGINS", mode="before")
+    @classmethod
+    def assemble_cors_origins(cls, v: Union[str, List[str]]) -> List[str]:
+        if isinstance(v, str) and not v.startswith("["):
+            return [origin.strip() for origin in v.split(",") if origin.strip()]
+        return v
+
+    # SecureShop Upstream & Gateway Protection
+    SECURESHOP_UPSTREAM_URL: str = "http://127.0.0.1:8001"
+    ACDF_GATEWAY_SECRET: str = ""
+    GATEWAY_UPSTREAM_TIMEOUT_SECONDS: float = 45.0
+
     # Moving Target Defense (MTD) Settings
     MTD_ENABLED: bool = True
     MTD_ROTATION_INTERVAL_SECONDS: int = 60
