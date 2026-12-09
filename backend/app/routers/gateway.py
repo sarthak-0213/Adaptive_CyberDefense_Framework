@@ -287,11 +287,13 @@ async def handle_proxy_request(path: str, request: Request, db: Session, route_p
     if query_str:
         upstream_url = f"{upstream_url}?{query_str}"
 
-    # Filter hop-by-hop headers to prevent connection corruptions
+    # Filter hop-by-hop headers and force identity encoding so upstream doesn't send br/zstd
+    # that httpx cannot decode without optional C extensions
     forward_headers = {
         k: v for k, v in request.headers.items()
-        if k.lower() not in HOP_BY_HOP_HEADERS
+        if k.lower() not in HOP_BY_HOP_HEADERS and k.lower() != "accept-encoding"
     }
+    forward_headers["accept-encoding"] = "identity"
     forward_headers["x-forwarded-for"] = client_ip
     if ACDF_GATEWAY_SECRET:
         forward_headers["x-acdf-gateway-key"] = ACDF_GATEWAY_SECRET
