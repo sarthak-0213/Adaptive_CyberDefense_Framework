@@ -1,4 +1,5 @@
 import os
+import json
 import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, status
@@ -31,6 +32,59 @@ setup_logging()
 logger = logging.getLogger("app")
 
 
+# Frontends that are always allowed to call this API
+DEFAULT_FRONTEND_ORIGINS = [
+    "https://test-web-frontend-rzl3.onrender.com",
+    "http://localhost:3000",
+    "http://localhost:5173",
+]
+
+
+# def build_cors_origins() -> list[str]:
+#     """Merge origins from settings, the FRONTEND_URL env var, and the defaults."""
+#     raw = getattr(settings, "BACKEND_CORS_ORIGINS", None) or []
+#     if isinstance(raw, str):
+#         raw = raw.split(",")
+
+#     candidates = list(raw)
+#     frontend_url = os.environ.get("FRONTEND_URL")
+#     if frontend_url:
+#         candidates.extend(frontend_url.split(","))
+#     candidates.extend(DEFAULT_FRONTEND_ORIGINS)
+
+#     origins: list[str] = []
+#     for origin in candidates:
+#         cleaned = str(origin).strip().rstrip("/")
+#         if cleaned and cleaned not in origins:
+#             origins.append(cleaned)
+#     return origins
+
+def build_cors_origins() -> list[str]:
+    """Merge origins from settings, the FRONTEND_URL env var, and the defaults."""
+    raw = getattr(settings, "BACKEND_CORS_ORIGINS", None) or []
+    if isinstance(raw, str):
+        raw = raw.strip()
+        if raw.startswith("["):
+            try:
+                raw = json.loads(raw)
+            except json.JSONDecodeError:
+                raw = []
+        else:
+            raw = raw.split(",")
+
+    candidates = list(raw)
+    frontend_url = os.environ.get("FRONTEND_URL")
+    if frontend_url:
+        candidates.extend(frontend_url.split(","))
+    candidates.extend(DEFAULT_FRONTEND_ORIGINS)
+
+    origins: list[str] = []
+    for origin in candidates:
+        cleaned = str(origin).strip().rstrip("/")
+        if cleaned and cleaned not in origins:
+            origins.append(cleaned)
+    return origins
+
 def get_client_ip(request: Request) -> str:
     x_forwarded_for = request.headers.get("x-forwarded-for")
     if x_forwarded_for:
@@ -44,7 +98,7 @@ async def lifespan(app: FastAPI):
     logger.info("Initializing database tables...")
     import app.models
     Base.metadata.create_all(bind=engine)
-    
+
     def _init_roles_and_permissions():
         from app.core.database import SessionLocal
         from app.models.rbac import Role, Permission
@@ -76,13 +130,13 @@ async def lifespan(app: FastAPI):
     if not os.environ.get("TESTING"):
         logger.info("Initializing default roles and permissions...")
         _init_roles_and_permissions()
-    
+
     if not os.environ.get("TESTING"):
         logger.info("Starting MTD rotation scheduler...")
         await mtd_service.start_rotation_scheduler()
-    
+
     yield
-    
+
     # Shutdown actions
     if not os.environ.get("TESTING"):
         logger.info("Stopping MTD rotation scheduler...")
@@ -99,25 +153,40 @@ app = FastAPI(
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
-# CORS configuration
-if settings.BACKEND_CORS_ORIGINS:
-    cors_origins = [str(origin) for origin in settings.BACKEND_CORS_ORIGINS]
-    allow_all = "*" in cors_origins
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=[] if allow_all else cors_origins,
-        allow_origin_regex=r"https?://.*" if allow_all else None,
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+
+# Middleware order note: the LAST middleware added is the OUTERMOST (runs first on requests).
+# Order added here (inner -> outer):
+#   1. unhandled_exception_middleware
+#   2. mtd_middleware
+#   3. threat_blocker_middleware
+#   4. CORSMiddleware
+
+
+# Catch-all for unhandled errors. It sits INSIDE CORSMiddleware, so the 500 response it
+# returns still gets CORS headers. Without this, a crash in any router/gateway call is
+# sent by Starlette's outer ServerErrorMiddleware with no CORS headers, and the browser
+# misreports it as a CORS failure.
+@app.middleware("http")
+async def unhandled_exception_middleware(request: Request, call_next):
+    try:
+        return await call_next(request)
+    except Exception:
+        logger.exception(f"Unhandled error on {request.method} {request.url.path}")
+        return JSONResponse(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            content={"detail": "Internal Server Error"}
+        )
 
 
 # MTD path translation and honeypot interception middleware
 @app.middleware("http")
 async def mtd_middleware(request: Request, call_next):
     path = request.url.path
-    
+
+    # Never intercept CORS preflight
+    if request.method == "OPTIONS":
+        return await call_next(request)
+
     # Bypass MTD interception for docs and schema
     if path.startswith("/docs") or path.startswith("/redoc") or path.startswith("/openapi.json") or path.startswith("/api/v1/security/blocks"):
         return await call_next(request)
@@ -127,7 +196,7 @@ async def mtd_middleware(request: Request, call_next):
         client_host = get_client_ip(request)
         user_agent = request.headers.get("user-agent", "unknown")
         headers = dict(request.headers)
-        
+
         mtd_service.log_honeypot_trigger(
             path=path,
             ip_address=client_host,
@@ -144,15 +213,15 @@ async def mtd_middleware(request: Request, call_next):
     if path in active_routes:
         real_path = active_routes[path]
         logger.info(f"MTD Router: translating dynamic path {path} -> {real_path}")
-        
+
         # Rewrite the ASGI scope path so FastAPI routers match the real endpoint
         request.scope["path"] = real_path
         # Mark request context to identify it went through dynamic translation
         request.state.is_dynamic_route = True
-        
+
         response = await call_next(request)
         return response
-        
+
     if mtd_service.is_deprecated_route(path):
         logger.warning(f"Access to deprecated dynamic route: {path}")
         return JSONResponse(
@@ -167,7 +236,7 @@ async def mtd_middleware(request: Request, call_next):
             client_host = get_client_ip(request)
             user_agent = request.headers.get("user-agent", "unknown")
             headers = dict(request.headers)
-            
+
             logger.warning(f"Direct access attempt to protected path {path} blocked.")
             mtd_service.log_honeypot_trigger(
                 path=path,
@@ -202,13 +271,17 @@ async def mtd_middleware(request: Request, call_next):
 @app.middleware("http")
 async def threat_blocker_middleware(request: Request, call_next):
     path = request.url.path
-    
+
+    # Never block CORS preflight
+    if request.method == "OPTIONS":
+        return await call_next(request)
+
     # Bypass blocking for documentation/schema
     if path.startswith("/docs") or path.startswith("/redoc") or path.startswith("/openapi.json") or path.startswith("/api/v1/security/blocks"):
         return await call_next(request)
 
     client_host = get_client_ip(request)
-    
+
     from app.core.database import SessionLocal
     from app.services.threat_mitigation import threat_mitigation_service
 
@@ -224,6 +297,23 @@ async def threat_blocker_middleware(request: Request, call_next):
 
     response = await call_next(request)
     return response
+
+
+# CORS configuration: ALWAYS registered, and added LAST so it is the outermost middleware.
+# It wraps every response from the middleware above (403/404/410/500) and answers
+# OPTIONS preflight requests itself.
+cors_origins = build_cors_origins()
+allow_all = "*" in cors_origins
+logger.info(f"CORS allowed origins: {'ALL' if allow_all else cors_origins}")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[] if allow_all else cors_origins,
+    allow_origin_regex=r"https?://.*" if allow_all else None,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 # Include Routers
