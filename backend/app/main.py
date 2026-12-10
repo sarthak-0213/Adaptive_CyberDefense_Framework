@@ -85,11 +85,7 @@ def build_cors_origins() -> list[str]:
             origins.append(cleaned)
     return origins
 
-def get_client_ip(request: Request) -> str:
-    x_forwarded_for = request.headers.get("x-forwarded-for")
-    if x_forwarded_for:
-        return x_forwarded_for.split(",")[0].strip()
-    return request.client.host if request.client else "unknown"
+from app.utils.ip_utils import get_client_ip
 
 
 @asynccontextmanager

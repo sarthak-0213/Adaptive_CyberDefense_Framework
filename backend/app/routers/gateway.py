@@ -85,12 +85,7 @@ HOP_BY_HOP_HEADERS: Set[str] = {
 }
 
 
-def get_client_ip(request: Request) -> str:
-    """Resolve client IP safely respecting trusted proxy headers."""
-    x_forwarded_for = request.headers.get("x-forwarded-for")
-    if x_forwarded_for:
-        return x_forwarded_for.split(",")[0].strip()
-    return request.client.host if request.client else "127.0.0.1"
+from app.utils.ip_utils import get_client_ip
 
 
 def get_current_risk_score(db: Session, ip_address: str) -> float:

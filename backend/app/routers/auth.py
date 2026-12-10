@@ -13,6 +13,7 @@ from app.schemas.auth import (
 )
 from app.services.auth_service import AuthService
 from app.utils.deps import get_db, get_current_user, reusable_oauth2
+from app.utils.ip_utils import get_client_ip
 from app.models.user import User
 from app.core.rate_limit import limiter
 
@@ -42,7 +43,7 @@ def login(login_data: UserLogin, request: Request, db: Session = Depends(get_db)
     """
     try:
         user = AuthService.authenticate_user(db, login_data.email, login_data.password)
-        ip_address = request.client.host if request.client else None
+        ip_address = get_client_ip(request)
         device_info = request.headers.get("User-Agent")
         tokens = AuthService.create_tokens_for_user(db, user, ip_address, device_info)
         return tokens
@@ -60,7 +61,7 @@ def refresh(refresh_data: RefreshTokenRequest, request: Request, db: Session = D
     Refresh JWT access token using a valid refresh token.
     """
     try:
-        ip_address = request.client.host if request.client else None
+        ip_address = get_client_ip(request)
         device_info = request.headers.get("User-Agent")
         tokens = AuthService.refresh_access_token(db, refresh_data.refresh_token, ip_address, device_info)
         return tokens
